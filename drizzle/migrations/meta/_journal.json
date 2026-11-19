@@ -8,6 +8,13 @@
       "when": 1794840942501,
       "tag": "0000_campusswap_marketplace_schema",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795097339696,
+      "tag": "0001_listing_popularity",
+      "breakpoints": true
     }
   ]
 }

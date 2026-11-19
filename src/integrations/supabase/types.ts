@@ -503,6 +503,13 @@ export type Database = {
         Returns: boolean
       }
       is_approved_student: { Args: { _user_id: string }; Returns: boolean }
+      listing_save_counts: {
+        Args: never
+        Returns: {
+          listing_id: string
+          saves: number
+        }[]
+      }
       set_student_status: {
         Args: { _status: string; _user_id: string }
         Returns: boolean
