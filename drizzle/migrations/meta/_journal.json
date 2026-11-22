@@ -15,6 +15,13 @@
       "when": 1795097339696,
       "tag": "0001_listing_popularity",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795362758778,
+      "tag": "0002_remove_manual_student_approval",
+      "breakpoints": true
     }
   ]
 }
