@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent, type ReactNode } from "react";
-import { Compass, Home, PlusCircle, Search, Shield, User } from "lucide-react";
+import { Compass, Home, PlusCircle, Search, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/hooks/use-auth";
@@ -11,7 +11,7 @@ export function SearchBar({ initial = "", large = false }: { initial?: string; l
   const [q, setQ] = useState(initial);
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    void navigate({ to: "/explore", search: { q: q.trim() || undefined } });
+    void navigate({ to: "/explore", search: { q: q.trim() || undefined, sort: "newest" } });
   };
   return (
     <form onSubmit={submit} className="relative w-full" role="search">
@@ -36,7 +36,7 @@ const nav = [
 ] as const;
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { session, isAdmin } = useAuth();
+  const { session } = useAuth();
   return (
     <div className="min-h-screen pb-20 md:pb-0">
       <header className="sticky top-0 z-40 border-b bg-card/90 backdrop-blur">
@@ -59,40 +59,31 @@ export function AppShell({ children }: { children: ReactNode }) {
                 {n.label}
               </Link>
             ))}
-            {isAdmin && (
-              <Link to="/admin" className="rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground">
-                Admin
-              </Link>
-            )}
             {session ? (
               <Link to="/dashboard" className="rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground">
                 My account
               </Link>
             ) : (
-              <Link to="/auth" className="rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground">
+              <Link to="/auth" search={{ redirect: "/explore" }} className="rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground">
                 Sign in
               </Link>
             )}
             <Button asChild variant="brand" className="ml-2">
-              <Link to="/sell">
+              <Link to="/sell" search={{}}>
                 <PlusCircle /> Sell an item
               </Link>
             </Button>
           </nav>
           <div className="ml-auto md:hidden">
-            {isAdmin ? (
-              <Button asChild variant="ghost" size="icon" aria-label="Admin">
-                <Link to="/admin"><Shield /></Link>
-              </Button>
-            ) : !session ? (
-              <Button asChild variant="outline" size="sm"><Link to="/auth">Sign in</Link></Button>
+            {!session ? (
+              <Button asChild variant="outline" size="sm"><Link to="/auth" search={{ redirect: "/explore" }}>Sign in</Link></Button>
             ) : null}
           </div>
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-4 py-6 md:py-8">{children}</main>
       <footer className="mx-auto hidden max-w-6xl px-4 pb-10 pt-4 text-xs text-muted-foreground md:block">
-        CampusSwap is for JSSATEB students. CampusSwap does not process payments — buyers and sellers arrange payment and collection on campus.
+        CampusSwap connects students across colleges. CampusSwap does not process payments — buyers and sellers arrange payment and collection themselves.
       </footer>
       <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t bg-card md:hidden" aria-label="Main">
         {nav.map((n) => (

@@ -28,3 +28,6 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## CampusSwap structure
+- Resolve college assignment from authenticated signup metadata in the profile-sync trigger, and keep marketplace access enforced by database rules so students can join any college without client-side approval logic.

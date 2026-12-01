@@ -56,7 +56,10 @@ export function ListingForm({ existing }: { existing?: ExistingListing }) {
     if (!list) return;
     const incoming = Array.from(list);
     const err = validateImages(incoming, keptPaths.length + files.length);
-    if (err) return toast.error(err);
+    if (err) {
+      toast.error(err);
+      return;
+    }
     setFiles((f) => [...f, ...incoming]);
   };
 
@@ -246,7 +249,7 @@ export function ListingForm({ existing }: { existing?: ExistingListing }) {
   );
 }
 
-function Thumb({ src, onRemove }: { src?: string; onRemove: () => void }) {
+function Thumb({ src, onRemove }: { src?: string | undefined; onRemove: () => void }) {
   return (
     <div className="relative aspect-square overflow-hidden rounded-xl bg-muted">
       {src && <img src={src} alt="" className="h-full w-full object-cover" />}

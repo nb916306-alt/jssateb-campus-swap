@@ -19,7 +19,7 @@ import { useAuth } from "@/hooks/use-auth";
 const detailQuery = (id: string) => queryOptions({
   queryKey: ["listing", id],
   queryFn: async () => {
-    const { data, error } = await supabase.from("listings").select("*, product_categories(name), seller_directory(id,full_name,branch,semester,college_id,avatar_path)").eq("id", id).maybeSingle();
+    const { data, error } = await supabase.from("listings").select("*, product_categories(name), colleges(name), seller_directory(id,full_name,branch,semester,college_id,avatar_path)").eq("id", id).maybeSingle();
     if (error) throw error;
     if (!data) throw notFound();
     return data;
@@ -30,9 +30,9 @@ export const Route = createFileRoute("/_authenticated/listing/")({
   loader: ({ context, params }) => context.queryClient.ensureQueryData(detailQuery(params.id)),
   head: ({ params }) => ({ meta: [
     { title: "Campus listing | CampusSwap" },
-    { name: "description", content: "A JSSATEB student listing on CampusSwap." },
+    { name: "description", content: "A college student listing on CampusSwap." },
     { property: "og:title", content: "Campus listing | CampusSwap" },
-    { property: "og:description", content: "A JSSATEB student listing on CampusSwap." },
+    { property: "og:description", content: "A college student listing on CampusSwap." },
     { property: "og:type", content: "product" },
     { name: "twitter:card", content: "summary_large_image" },
   ] }),
@@ -147,7 +147,7 @@ function ListingDetail() {
           </div>
           <div className="grid grid-cols-2 gap-3 rounded-xl bg-muted/60 p-4 text-sm"><div><p className="text-xs text-muted-foreground">Branch</p><p className="mt-1 font-semibold">{listing.branch}</p></div><div><p className="text-xs text-muted-foreground">Semester</p><p className="mt-1 font-semibold">{listing.semester}</p></div>{listing.subject_name && <div className="col-span-2"><p className="text-xs text-muted-foreground">Subject</p><p className="mt-1 font-semibold">{listing.subject_name}</p></div>}</div>
           <div><h2 className="text-sm font-bold">About this item</h2><p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">{listing.description}</p></div>
-          <div className="flex items-center gap-3 border-y py-4"><div className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-soft font-bold text-brand">{seller?.full_name?.slice(0, 1) || "S"}</div><div><p className="flex items-center gap-1 text-sm font-semibold">{seller?.full_name || "JSSATEB student"}<ShieldCheck className="h-4 w-4 text-success" /></p><p className="text-xs text-muted-foreground">{seller?.branch ?? "JSSATEB"}{seller?.semester ? ` · Semester ${seller.semester}` : ""}</p></div></div>
+          <div className="flex items-center gap-3 border-y py-4"><div className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-soft font-bold text-brand">{seller?.full_name?.slice(0, 1) || "S"}</div><div><p className="text-sm font-semibold">{seller?.full_name || "CampusSwap student"}</p><p className="text-xs text-muted-foreground">{seller?.branch ?? "Student"}{seller?.semester ? ` · Semester ${seller.semester}` : ""}{listing.colleges?.name ? ` · ${listing.colleges.name}` : ""}</p></div></div>
           {isSeller ? <div className="grid grid-cols-2 gap-2"><Button variant="outline" onClick={() => void navigate({ to: "/sell", search: { listingId: id } })}>Edit listing</Button><Button variant={listing.status === "sold" ? "secondary" : "brand"} onClick={markSold}>{listing.status === "sold" ? "Mark available" : "Mark as sold"}</Button><Button variant="destructive" className="col-span-2" onClick={deleteListing}>Delete listing</Button></div> : <div className="grid gap-2"><Button variant="brand" size="lg" disabled={listing.status === "sold"} onClick={() => setContactOpen(true)}><MessageCircle /> Contact seller</Button><Button variant="outline" onClick={toggleSave}><Heart className={saved ? "fill-current text-brand" : ""} />{saved ? "Saved to wishlist" : "Save to wishlist"}</Button><Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => setReportOpen(true)}><Flag /> Report listing</Button></div>}
           <p className="rounded-lg bg-warning-soft p-3 text-xs leading-relaxed text-foreground">CampusSwap does not process payments. Arrange payment and collection directly with the seller, on campus.</p>
         </div>

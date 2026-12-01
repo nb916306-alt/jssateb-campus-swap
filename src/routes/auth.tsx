@@ -17,9 +17,9 @@ export const Route = createFileRoute("/auth")({
   validateSearch: (s: Record<string, unknown>) => ({ redirect: typeof s.redirect === "string" ? safeRedirect(s.redirect) : "/explore" }),
   head: () => ({ meta: [
     { title: "Sign in or register | CampusSwap" },
-    { name: "description", content: "Sign in or register as a JSSATEB student to trade affordable campus essentials." },
+    { name: "description", content: "Sign in or register to trade affordable study materials with students at your college." },
     { property: "og:title", content: "Sign in or register | CampusSwap" },
-    { property: "og:description", content: "Sign in or register as a JSSATEB student to trade affordable campus essentials." },
+    { property: "og:description", content: "Sign in or register to trade affordable study materials with students at your college." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary_large_image" },
   ] }),
@@ -31,6 +31,7 @@ function AuthPage() {
   const navigate = useNavigate();
   const [mode, setMode] = useState<"signin" | "signup">("signup");
   const [fullName, setFullName] = useState("");
+  const [collegeName, setCollegeName] = useState("");
   const [branch, setBranch] = useState("");
   const [semester, setSemester] = useState("");
   const [email, setEmail] = useState("");
@@ -46,6 +47,7 @@ function AuthPage() {
       const cleanEmail = email.trim().toLowerCase();
       if (mode === "signup") {
         if (fullName.trim().length < 2 || fullName.trim().length > 100) throw new Error("Enter your full name.");
+        if (collegeName.trim().length < 2 || collegeName.trim().length > 160) throw new Error("Enter your college name.");
         if (!branch) throw new Error("Choose your branch.");
         if (!semester) throw new Error("Choose your semester.");
         const { data, error } = await supabase.auth.signUp({
@@ -53,7 +55,7 @@ function AuthPage() {
           password,
           options: {
             emailRedirectTo: `${window.location.origin}${redirectTo === "/explore" ? "" : redirectTo}`,
-            data: { full_name: fullName.trim(), branch, semester, college_slug: "jssateb" },
+            data: { full_name: fullName.trim(), branch, semester, college_name: collegeName.trim() },
           },
         });
         if (error) throw error;
@@ -77,6 +79,10 @@ function AuthPage() {
   const signInGoogle = async () => {
     setBusy(true);
     try {
+      if (mode === "signup") {
+        if (collegeName.trim().length < 2 || collegeName.trim().length > 160) throw new Error("Enter your college name.");
+        window.sessionStorage.setItem("campusswap:signup-college", collegeName.trim());
+      }
       const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
       if (result.error) throw result.error;
       if (!result.redirected) await navigate({ to: redirectTo });
@@ -87,6 +93,10 @@ function AuthPage() {
   const signInLovable = async () => {
     setBusy(true);
     try {
+      if (mode === "signup") {
+        if (collegeName.trim().length < 2 || collegeName.trim().length > 160) throw new Error("Enter your college name.");
+        window.sessionStorage.setItem("campusswap:signup-college", collegeName.trim());
+      }
       const result = await lovable.auth.signInWithOAuth("lovable", { redirect_uri: window.location.origin });
       if (result.error) throw result.error;
       if (!result.redirected) await navigate({ to: redirectTo });
@@ -102,9 +112,9 @@ function AuthPage() {
         <div>
           <GraduationCap className="mb-5 h-10 w-10 text-primary-foreground/80" />
           <h1 className="text-3xl font-bold text-primary-foreground">Good things stay on campus.</h1>
-          <p className="mt-3 max-w-sm text-sm leading-relaxed text-primary-foreground/75">A trusted place for JSSATEB students to pass on books, share notes and find their next semester essentials.</p>
+          <p className="mt-3 max-w-sm text-sm leading-relaxed text-primary-foreground/75">A trusted place for college students to pass on books, share notes and find their next semester essentials.</p>
         </div>
-        <p className="text-xs text-primary-foreground/60">JSS Academy of Technical Education, Bengaluru</p>
+        <p className="text-xs text-primary-foreground/60">A marketplace for every college community</p>
       </aside>
       <section className="surface mx-auto w-full max-w-md p-6 sm:p-8">
         <Link to="/" className="mb-6 inline-flex items-center gap-1 text-sm text-muted-foreground"><ArrowLeft className="h-4 w-4" /> Back to CampusSwap</Link>
@@ -112,17 +122,18 @@ function AuthPage() {
           <div className="py-8 text-center">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-success-soft text-success"><GraduationCap /></div>
             <h1 className="mt-4 text-2xl font-bold">Check your inbox</h1>
-            <p className="mt-2 text-sm text-muted-foreground">We sent a confirmation link to <strong>{email}</strong>. Confirm your email, then sign in to check your JSSATEB registration.</p>
+            <p className="mt-2 text-sm text-muted-foreground">We sent a confirmation link to <strong>{email}</strong>. Confirm your email, then sign in to join your college's marketplace.</p>
             <Button className="mt-6" variant="outline" onClick={() => { setCheckEmail(false); setMode("signin"); }}>Back to sign in</Button>
           </div>
         ) : (
           <>
-            <p className="text-xs font-bold uppercase text-brand">JSSATEB students</p>
+            <p className="text-xs font-bold uppercase text-brand">College students</p>
             <h1 className="mt-1 text-2xl font-bold">{mode === "signup" ? "Join CampusSwap" : "Welcome back"}</h1>
             <p className="mt-1 text-sm text-muted-foreground">{mode === "signup" ? "Create your student account to get started." : "Sign in to continue to your campus marketplace."}</p>
             <form onSubmit={submit} className="mt-6 space-y-4" noValidate>
               {mode === "signup" && <>
                 <div className="space-y-2"><Label htmlFor="fullName">Full name</Label><Input id="fullName" required maxLength={100} autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Your name" /></div>
+                <div className="space-y-2"><Label htmlFor="collegeName">College name</Label><Input id="collegeName" required maxLength={160} autoComplete="organization" value={collegeName} onChange={(e) => setCollegeName(e.target.value)} placeholder="Enter your college" /></div>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-2"><Label>Branch</Label><Select value={branch} onValueChange={setBranch}><SelectTrigger aria-label="Your branch"><SelectValue placeholder="Choose" /></SelectTrigger><SelectContent>{BRANCHES.map((b) => <SelectItem key={b} value={b}>{b}</SelectItem>)}</SelectContent></Select></div>
                   <div className="space-y-2"><Label>Semester</Label><Select value={semester} onValueChange={setSemester}><SelectTrigger aria-label="Your semester"><SelectValue placeholder="Choose" /></SelectTrigger><SelectContent>{[1,2,3,4,5,6,7,8].map((s) => <SelectItem key={s} value={String(s)}>Semester {s}</SelectItem>)}</SelectContent></Select></div>
@@ -138,7 +149,7 @@ function AuthPage() {
               <Button type="button" variant="outline" className="w-full" disabled={busy} onClick={signInLovable}><LovableMark /> Continue with Lovable</Button>
             </div>
             <p className="mt-5 text-center text-sm text-muted-foreground">{mode === "signup" ? "Already a member?" : "New to CampusSwap?"} <button type="button" className="font-bold text-brand" onClick={() => setMode(mode === "signup" ? "signin" : "signup")}>{mode === "signup" ? "Sign in" : "Create account"}</button></p>
-            <p className="mt-5 text-center text-xs text-muted-foreground">Student access is confirmed by the CampusSwap administrator. We don't assume an email domain means student status.</p>
+            <p className="mt-5 text-center text-xs text-muted-foreground">Use your college name to join. No administrator approval is required.</p>
           </>
         )}
       </section>

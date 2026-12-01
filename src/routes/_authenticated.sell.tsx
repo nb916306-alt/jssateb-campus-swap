@@ -36,7 +36,7 @@ function SellPage() {
   return <ApprovedOnly>
     <div className="mx-auto max-w-4xl space-y-5">
       <Button asChild variant="ghost" size="sm"><Link to="/dashboard"><ArrowLeft /> Back to my account</Link></Button>
-      <div><p className="text-xs font-bold uppercase text-brand">Share the next good find</p><h1 className="mt-1 text-2xl font-bold">{existing ? "Edit your listing" : "Sell an item"}</h1><p className="mt-1 text-sm text-muted-foreground">Help another JSSATEB student spend less on their next semester.</p></div>
+      <div><p className="text-xs font-bold uppercase text-brand">Share the next good find</p><h1 className="mt-1 text-2xl font-bold">{existing ? "Edit your listing" : "Sell an item"}</h1><p className="mt-1 text-sm text-muted-foreground">Help another student spend less on their next semester.</p></div>
       <div className="flex gap-3 rounded-xl border border-brand/20 bg-brand-soft p-4 text-sm text-primary"><Info className="mt-0.5 h-4 w-4 shrink-0" /><p>Payments and collection are arranged directly between you and the buyer. CampusSwap never processes payment.</p></div>
       <ListingForm existing={existing} />
     </div>

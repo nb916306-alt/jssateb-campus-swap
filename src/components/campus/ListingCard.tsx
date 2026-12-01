@@ -13,9 +13,10 @@ export interface ListingSummary {
   status: string;
   image_paths: string[];
   product_categories?: { name: string } | null;
+  colleges?: { name: string } | null;
 }
 
-export function ListingCard({ listing, imageUrl }: { listing: ListingSummary; imageUrl?: string }) {
+export function ListingCard({ listing, imageUrl }: { listing: ListingSummary; imageUrl?: string | undefined }) {
   const off = discountPercent(Number(listing.price), listing.original_price ? Number(listing.original_price) : null);
   return (
     <Link
@@ -45,6 +46,7 @@ export function ListingCard({ listing, imageUrl }: { listing: ListingSummary; im
       <div className="flex flex-1 flex-col gap-1 p-3">
         <p className="text-xs font-medium text-muted-foreground">{listing.product_categories?.name}</p>
         <h3 className="line-clamp-2 text-sm font-semibold leading-snug text-foreground">{listing.title}</h3>
+        <p className="line-clamp-1 text-xs text-muted-foreground" title={listing.colleges?.name}>{listing.colleges?.name ?? "College"}</p>
         <div className="mt-auto flex items-baseline gap-2 pt-1">
           <span className="font-display text-lg font-bold text-primary">{formatINR(listing.price)}</span>
           {listing.original_price && (
@@ -59,7 +61,7 @@ export function ListingCard({ listing, imageUrl }: { listing: ListingSummary; im
   );
 }
 
-export function ListingGrid({ listings, urls }: { listings: ListingSummary[]; urls?: Record<string, string> }) {
+export function ListingGrid({ listings, urls }: { listings: ListingSummary[]; urls?: Record<string, string> | undefined }) {
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 sm:gap-4">
       {listings.map((l) => (

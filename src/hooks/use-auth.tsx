@@ -4,6 +4,7 @@ import { useRouter } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
+import { hasMarketplaceAccess } from "@/lib/campus";
 
 export type Profile = Tables<"profiles">;
 
@@ -12,7 +13,7 @@ interface AuthState {
   session: Session | null;
   profile: Profile | null;
   isAdmin: boolean;
-  isApproved: boolean;
+  hasMarketplaceAccess: boolean;
   refresh: () => Promise<void>;
   signOut: () => Promise<void>;
 }
@@ -28,16 +29,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isAdmin, setIsAdmin] = useState(false);
 
   const load = useCallback(async (s: Session | null) => {
-    setSession(s);
-    if (!s) {
+    let activeSession = s;
+    if (activeSession && typeof window !== "undefined") {
+      const pendingCollege = window.sessionStorage.getItem("campusswap:signup-college");
+      if (pendingCollege) {
+        window.sessionStorage.removeItem("campusswap:signup-college");
+        const { error } = await supabase.auth.updateUser({ data: { college_name: pendingCollege } });
+        if (error) console.error("Could not save the selected college after sign-in.", error);
+        const { data } = await supabase.auth.getSession();
+        activeSession = data.session ?? activeSession;
+      }
+    }
+    setSession(activeSession);
+    if (!activeSession) {
       setProfile(null);
       setIsAdmin(false);
       setReady(true);
       return;
     }
     const [{ data: p }, { data: roles }] = await Promise.all([
-      supabase.from("profiles").select("*").eq("id", s.user.id).maybeSingle(),
-      supabase.from("user_roles").select("role").eq("user_id", s.user.id),
+      supabase.from("profiles").select("*").eq("id", activeSession.user.id).maybeSingle(),
+      supabase.from("user_roles").select("role").eq("user_id", activeSession.user.id),
     ]);
     setProfile(p ?? null);
     setIsAdmin(!!roles?.some((r) => r.role === "admin"));
@@ -70,12 +82,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await queryClient.cancelQueries();
     queryClient.clear();
     await supabase.auth.signOut();
-    await router.navigate({ to: "/auth", replace: true });
+    await router.navigate({ to: "/auth", search: { redirect: "/explore" }, replace: true });
   }, [queryClient, router]);
 
   return (
     <AuthContext.Provider
-      value={{ ready, session, profile, isAdmin, isApproved: profile?.account_status === "approved", refresh, signOut }}
+      value={{ ready, session, profile, isAdmin, hasMarketplaceAccess: hasMarketplaceAccess(profile?.account_status), refresh, signOut }}
     >
       {children}
     </AuthContext.Provider>

@@ -12,12 +12,13 @@ import { ApprovedOnly } from "@/components/campus/ApprovedOnly";
 import { useSignedUrls } from "@/components/campus/storage";
 import { supabase } from "@/integrations/supabase/client";
 import { BRANCHES, CONDITIONS } from "@/lib/campus";
-import { cleanSearch, LISTING_CARD_FIELDS, categoriesQuery } from "@/lib/queries";
+import { cleanSearch, LISTING_CARD_FIELDS, categoriesQuery, collegesQuery } from "@/lib/queries";
 import { useQuery as useRQ } from "@tanstack/react-query";
 
 const searchSchema = z.object({
   q: z.string().optional().catch(undefined),
   category: z.string().optional().catch(undefined),
+  college: z.string().uuid().optional().catch(undefined),
   branch: z.string().optional().catch(undefined),
   semester: z.coerce.number().int().min(1).max(8).optional().catch(undefined),
   condition: z.enum(CONDITIONS).optional().catch(undefined),
@@ -31,9 +32,9 @@ export const Route = createFileRoute("/explore")({
   head: () => ({
     meta: [
       { title: "Explore Listings | CampusSwap" },
-      { name: "description", content: "Search student listings at JSSATEB by category, branch, semester, condition and price." },
+      { name: "description", content: "Search college student listings by campus, category, branch, semester, condition and price." },
       { property: "og:title", content: "Explore Listings | CampusSwap" },
-      { property: "og:description", content: "Search student listings at JSSATEB by category, branch, semester, condition and price." },
+      { property: "og:description", content: "Search college student listings by campus, category, branch, semester, condition and price." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -45,6 +46,7 @@ function ExplorePage() {
   const search = Route.useSearch();
   const navigate = useNavigate();
   const { data: categories = [] } = useRQ(categoriesQuery);
+  const { data: colleges = [] } = useRQ(collegesQuery);
   const [qInput, setQInput] = useState(search.q ?? "");
   const deferredQ = useDeferredValue(qInput);
   const filters = { ...search, q: deferredQ.trim() || undefined };
@@ -58,6 +60,7 @@ function ExplorePage() {
         if (term) req = req.or(`title.ilike.%${term}%,subject_name.ilike.%${term}%,description.ilike.%${term}%`);
       }
       if (filters.branch) req = req.eq("branch", filters.branch);
+      if (filters.college) req = req.eq("college_id", filters.college);
       if (filters.semester) req = req.eq("semester", filters.semester);
       if (filters.condition) req = req.eq("condition", filters.condition);
       if (filters.min !== undefined) req = req.gte("price", filters.min);
@@ -75,7 +78,7 @@ function ExplorePage() {
   const items = listings.data?.items ?? [];
   const paths = useMemo(() => items.flatMap((l) => l.image_paths.slice(0, 1)), [items]);
   const { data: urls } = useSignedUrls(paths);
-  const activeCount = [filters.category, filters.branch, filters.semester, filters.condition, filters.min, filters.max].filter((x) => x !== undefined).length;
+  const activeCount = [filters.category, filters.college, filters.branch, filters.semester, filters.condition, filters.min, filters.max].filter((x) => x !== undefined).length;
   const update = (patch: Partial<typeof search>) => void navigate({ to: "/explore", search: (prev) => ({ ...prev, ...patch }), replace: true });
   const clear = () => { setQInput(""); void navigate({ to: "/explore", search: { sort: "newest" }, replace: true }); };
 
@@ -83,9 +86,9 @@ function ExplorePage() {
     <ApprovedOnly>
       <div className="space-y-6">
         <div>
-          <p className="text-xs font-bold uppercase text-brand">The campus marketplace</p>
+          <p className="text-xs font-bold uppercase text-brand">The college marketplace</p>
           <h1 className="mt-1 text-2xl font-bold">Explore listings</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Find what you need from fellow JSSATEB students.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Find what you need from students at colleges everywhere.</p>
         </div>
         <div className="flex flex-col gap-3 md:flex-row">
           <div className="relative flex-1">
@@ -106,9 +109,12 @@ function ExplorePage() {
             <div className="flex items-center gap-2 text-sm font-bold"><SlidersHorizontal className="h-4 w-4 text-brand" /> Filters {activeCount > 0 && <Badge variant="secondary">{activeCount}</Badge>}</div>
             {activeCount > 0 && <Button variant="ghost" size="sm" onClick={clear}><X className="h-4 w-4" /> Clear all</Button>}
           </div>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
             <Select value={search.category ?? "all"} onValueChange={(v) => update({ category: v === "all" ? undefined : v })}>
               <SelectTrigger aria-label="Filter by category"><SelectValue placeholder="Category" /></SelectTrigger><SelectContent><SelectItem value="all">All categories</SelectItem>{categories.map((c) => <SelectItem key={c.slug} value={c.slug}>{c.name}</SelectItem>)}</SelectContent>
+            </Select>
+            <Select value={search.college ?? "all"} onValueChange={(v) => update({ college: v === "all" ? undefined : v })}>
+              <SelectTrigger aria-label="Filter by college"><SelectValue placeholder="All colleges" /></SelectTrigger><SelectContent><SelectItem value="all">All colleges</SelectItem>{colleges.map((college) => <SelectItem key={college.id} value={college.id}>{college.name}</SelectItem>)}</SelectContent>
             </Select>
             <Select value={search.branch ?? "all"} onValueChange={(v) => update({ branch: v === "all" ? undefined : v })}>
               <SelectTrigger aria-label="Filter by branch"><SelectValue placeholder="Branch" /></SelectTrigger><SelectContent><SelectItem value="all">All branches</SelectItem>{BRANCHES.map((b) => <SelectItem key={b} value={b}>{b}</SelectItem>)}</SelectContent>

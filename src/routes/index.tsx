@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useQuery } from "@tanstack/react-query";
-import { ArrowRight, BookOpen, Calculator, FileQuestion, FlaskConical, GraduationCap, Heart, NotebookPen, Package, PenTool, ShieldCheck, Sparkles, Tag } from "lucide-react";
+import { ArrowRight, BookOpen, Calculator, FileQuestion, FlaskConical, GraduationCap, Heart, NotebookPen, Package, PenTool, Sparkles, Tag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SearchBar } from "@/components/campus/AppShell";
 import { ApprovedOnly } from "@/components/campus/ApprovedOnly";
@@ -37,10 +37,10 @@ const popularListings = queryOptions({
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "CampusSwap — JSSATEB Student Marketplace" },
-      { name: "description", content: "Find affordable textbooks, handwritten notes and study essentials from JSSATEB students." },
-      { property: "og:title", content: "CampusSwap — JSSATEB Student Marketplace" },
-      { property: "og:description", content: "Find affordable textbooks, handwritten notes and study essentials from JSSATEB students." },
+      { title: "CampusSwap — College Student Marketplace" },
+      { name: "description", content: "Find affordable textbooks, notes and study essentials from students at colleges everywhere." },
+      { property: "og:title", content: "CampusSwap — College Student Marketplace" },
+      { property: "og:description", content: "Find affordable textbooks, notes and study essentials from students at colleges everywhere." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -51,10 +51,10 @@ export const Route = createFileRoute("/")({
 const categoryIcons = [BookOpen, NotebookPen, FileQuestion, FlaskConical, Calculator, PenTool, Package, GraduationCap];
 
 function HomePage() {
-  const { isApproved, ready } = useAuth();
+  const { hasMarketplaceAccess, ready, session } = useAuth();
   const { data: categories = [] } = useQuery(categoriesQuery);
-  const { data: recent = [] } = useQuery({ ...homeListings, enabled: isApproved });
-  const { data: popular = [] } = useQuery({ ...popularListings, enabled: isApproved });
+  const { data: recent = [] } = useQuery({ ...homeListings, enabled: hasMarketplaceAccess });
+  const { data: popular = [] } = useQuery({ ...popularListings, enabled: hasMarketplaceAccess });
   const imagePaths = [...new Set([...recent, ...popular].flatMap((l) => l.image_paths.slice(0, 1)))];
   const { data: urls } = useSignedUrls(imagePaths);
   const deals = recent.filter((l) => l.original_price && Number(l.original_price) > Number(l.price)).slice(0, 4);
@@ -64,7 +64,7 @@ function HomePage() {
       <section className="hero-panel relative overflow-hidden rounded-2xl px-5 py-9 sm:px-9 sm:py-12 lg:px-12">
         <div className="relative z-10 max-w-2xl space-y-5">
           <div className="inline-flex items-center gap-2 rounded-full border border-primary-foreground/20 bg-primary-foreground/10 px-3 py-1.5 text-xs font-semibold text-primary-foreground">
-            <ShieldCheck className="h-3.5 w-3.5" aria-hidden /> JSSATEB students, verified
+            <GraduationCap className="h-3.5 w-3.5" aria-hidden /> For students at every college
           </div>
           <div className="space-y-2">
             <h1 className="text-3xl font-bold leading-tight text-primary-foreground sm:text-4xl">Good finds. Better semesters.</h1>
@@ -87,7 +87,7 @@ function HomePage() {
 
       <section aria-labelledby="categories-heading">
         <div className="mb-4 flex items-end justify-between gap-4">
-          <div><p className="text-xs font-bold uppercase text-brand">Browse the campus</p><h2 id="categories-heading" className="mt-1 text-xl font-bold">Shop by category</h2></div>
+            <div><p className="text-xs font-bold uppercase text-brand">Browse the marketplace</p><h2 id="categories-heading" className="mt-1 text-xl font-bold">Shop by category</h2></div>
           <Link to="/explore" className="flex items-center gap-1 text-sm font-semibold text-brand">View all <ArrowRight className="h-4 w-4" /></Link>
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
@@ -106,14 +106,14 @@ function HomePage() {
       <ApprovedOnly>
         <section aria-labelledby="recent-heading">
           <div className="mb-4 flex items-end justify-between gap-4">
-            <div><p className="text-xs font-bold uppercase text-brand">Fresh on campus</p><h2 id="recent-heading" className="mt-1 text-xl font-bold">Recently added</h2></div>
+            <div><p className="text-xs font-bold uppercase text-brand">Just added</p><h2 id="recent-heading" className="mt-1 text-xl font-bold">Recently listed</h2></div>
             <Link to="/explore" className="flex items-center gap-1 text-sm font-semibold text-brand">See all <ArrowRight className="h-4 w-4" /></Link>
           </div>
           {ready && recent.length ? <ListingGrid listings={recent.slice(0, 8)} urls={urls} /> : <EmptyFeed />}
         </section>
         <section aria-labelledby="popular-heading" className="rounded-2xl bg-brand-soft p-5 sm:p-7">
           <div className="mb-5 flex items-end justify-between gap-4">
-            <div><p className="flex items-center gap-1 text-xs font-bold uppercase text-brand"><Sparkles className="h-3.5 w-3.5" /> Student favourites</p><h2 id="popular-heading" className="mt-1 text-xl font-bold">Popular on campus</h2></div>
+            <div><p className="flex items-center gap-1 text-xs font-bold uppercase text-brand"><Sparkles className="h-3.5 w-3.5" /> Student favourites</p><h2 id="popular-heading" className="mt-1 text-xl font-bold">Popular listings</h2></div>
             <Link to="/explore" className="flex items-center gap-1 text-sm font-semibold text-brand">Explore <ArrowRight className="h-4 w-4" /></Link>
           </div>
           {popular.length ? <ListingGrid listings={popular.slice(0, 4)} urls={urls} /> : <EmptyFeed compact />}
@@ -126,14 +126,14 @@ function HomePage() {
         </section>
       </ApprovedOnly>
 
-      {!isApproved && ready && (
+      {!hasMarketplaceAccess && ready && !session && (
         <section className="surface flex flex-col items-start justify-between gap-4 p-6 sm:flex-row sm:items-center">
-          <div><h2 className="text-lg font-bold">Your next great find is on campus.</h2><p className="mt-1 text-sm text-muted-foreground">Sign in or register as a JSSATEB student to get started.</p></div>
+          <div><h2 className="text-lg font-bold">Your next great find is waiting.</h2><p className="mt-1 text-sm text-muted-foreground">Join with your college name to browse and trade with students.</p></div>
           <Button asChild variant="brand"><Link to="/auth">Join CampusSwap <ArrowRight /></Link></Button>
         </section>
       )}
       <section className="flex flex-col items-center gap-3 border-t py-6 text-center text-xs text-muted-foreground">
-        <p className="flex items-center gap-2"><Heart className="h-4 w-4 text-brand" /> Made for students, by students at JSSATEB</p>
+        <p className="flex items-center gap-2"><Heart className="h-4 w-4 text-brand" /> Made for students, by students</p>
         <p>CampusSwap does not process payments. Buyers and sellers arrange payment and collection themselves.</p>
       </section>
     </div>

@@ -28,6 +28,10 @@ export const REPORT_REASONS = [
   { value: "other", label: "Something else" },
 ] as const;
 
+export function hasMarketplaceAccess(status: string | null | undefined): boolean {
+  return status !== null && status !== undefined && status !== "rejected" && status !== "suspended";
+}
+
 const inr = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
 export function formatINR(value: number | string | null | undefined): string {
   const n = Number(value ?? 0);

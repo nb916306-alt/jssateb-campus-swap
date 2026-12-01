@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { discountPercent, formatINR, listingSchema, validateImages } from "./campus";
+import { discountPercent, formatINR, hasMarketplaceAccess, listingSchema, validateImages } from "./campus";
 
 const base = {
   title: "Engineering Maths Vol 1",
@@ -12,6 +12,14 @@ const base = {
 };
 
 describe("CampusSwap rules", () => {
+  it("lets pending students use the marketplace without admin approval", () => {
+    expect(hasMarketplaceAccess("pending")).toBe(true);
+    expect(hasMarketplaceAccess("approved")).toBe(true);
+    expect(hasMarketplaceAccess("rejected")).toBe(false);
+    expect(hasMarketplaceAccess("suspended")).toBe(false);
+    expect(hasMarketplaceAccess(null)).toBe(false);
+  });
+
   it("shows prices in Indian Rupees", () => {
     expect(formatINR(1500)).toBe("₹1,500");
   });

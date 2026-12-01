@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { BadgeCheck, BookOpen, Heart, Inbox, LayoutDashboard, Loader2, LogOut, MessageSquare, PackageCheck, Pencil, Send, Settings, Trash2, UserRound, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -30,26 +30,38 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 });
 
 function DashboardPage() {
-  const { session, profile, isApproved, isAdmin, signOut, refresh } = useAuth();
+  const { session, profile, hasMarketplaceAccess, signOut, refresh } = useAuth();
   const queryClient = useQueryClient();
   const [fullName, setFullName] = useState(profile?.full_name ?? "");
   const [branch, setBranch] = useState(profile?.branch ?? "");
   const [semester, setSemester] = useState(profile?.semester ? String(profile.semester) : "");
+  const [collegeName, setCollegeName] = useState("");
   const [profileBusy, setProfileBusy] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [passwordBusy, setPasswordBusy] = useState(false);
 
+  const college = useQuery({
+    queryKey: ["my-college", profile?.college_id],
+    enabled: !!profile?.college_id,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("colleges").select("name").eq("id", profile?.college_id ?? "").maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+  useEffect(() => setCollegeName(college.data?.name ?? ""), [college.data?.name]);
+
   const listings = useQuery({
-    queryKey: ["my-listings", session?.user.id], enabled: isApproved,
+    queryKey: ["my-listings", session?.user.id], enabled: hasMarketplaceAccess,
     queryFn: async () => { const { data, error } = await supabase.from("listings").select(LISTING_CARD_FIELDS).eq("seller_id", session?.user.id ?? "").order("created_at", { ascending: false }); if (error) throw error; return data as unknown as ListingSummary[]; },
   });
   const wishlist = useQuery({
-    queryKey: ["wishlist"], enabled: isApproved,
+    queryKey: ["wishlist"], enabled: hasMarketplaceAccess,
     queryFn: async () => { const { data, error } = await supabase.from("wishlist").select(`listing:listing_id(${LISTING_CARD_FIELDS})`).order("created_at", { ascending: false }); if (error) throw error; return (data ?? []).flatMap((r) => r.listing ? [r.listing as unknown as ListingSummary] : []); },
   });
   const inquiries = useQuery({
-    queryKey: ["inquiries"], enabled: isApproved,
+    queryKey: ["inquiries"], enabled: hasMarketplaceAccess,
     queryFn: async () => {
       const { data, error } = await supabase.from("inquiries").select("*, listing:listing_id(id,title,price,image_paths), buyer:buyer_id(full_name), seller:seller_id(full_name)").or(`buyer_id.eq.${session?.user.id},seller_id.eq.${session?.user.id}`).order("created_at", { ascending: false });
       if (error) throw error;
@@ -68,38 +80,62 @@ function DashboardPage() {
   const updateProfile = async (e: FormEvent) => {
     e.preventDefault();
     const parsed = profileSchema.safeParse({ full_name: fullName, branch, semester });
-    if (!parsed.success) return toast.error(parsed.error.issues[0]?.message ?? "Check your profile details.");
+    if (!parsed.success) {
+      toast.error(parsed.error.issues[0]?.message ?? "Check your profile details.");
+      return;
+    }
+    const cleanCollegeName = collegeName.trim();
+    if (cleanCollegeName.length < 2 || cleanCollegeName.length > 160) return toast.error("Enter a college name between 2 and 160 characters.");
     setProfileBusy(true);
+    if (cleanCollegeName !== (college.data?.name ?? "")) {
+      const { error: collegeError } = await supabase.auth.updateUser({ data: { college_name: cleanCollegeName } });
+      if (collegeError) {
+        setProfileBusy(false);
+        return toast.error(collegeError.message);
+      }
+    }
     const { error } = await supabase.from("profiles").update({ ...parsed.data }).eq("id", session?.user.id ?? "");
     setProfileBusy(false);
-    if (error) return toast.error(error.message);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
     await refresh();
     toast.success("Profile updated");
   };
 
   const changePassword = async (e: FormEvent) => {
     e.preventDefault();
-    if (newPassword.length < 8 || newPassword.length > 128) return toast.error("Use a password between 8 and 128 characters.");
+    if (newPassword.length < 8 || newPassword.length > 128) {
+      toast.error("Use a password between 8 and 128 characters.");
+      return;
+    }
     setPasswordBusy(true);
     const { error } = await supabase.auth.updateUser({ password: newPassword, current_password: currentPassword });
     setPasswordBusy(false);
-    if (error) return toast.error(error.message);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
     setCurrentPassword(""); setNewPassword("");
     toast.success("Password updated");
   };
 
   const closeInquiry = async (id: string) => {
     const { error } = await supabase.from("inquiries").update({ status: "closed" }).eq("id", id);
-    if (error) return toast.error(error.message);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
     await queryClient.invalidateQueries({ queryKey: ["inquiries"] });
   };
 
   return <div className="mx-auto max-w-5xl space-y-6">
     <div className="flex flex-wrap items-start justify-between gap-4">
       <div><p className="text-xs font-bold uppercase text-brand">Your campus shelf</p><h1 className="mt-1 text-2xl font-bold">Hi, {profile?.full_name?.split(" ")[0] || "there"}</h1><p className="mt-1 text-sm text-muted-foreground">Your CampusSwap activity and account.</p></div>
-      <div className="flex gap-2"><Button asChild variant="brand"><Link to="/sell"><BookOpen /> Sell an item</Link></Button><Button variant="outline" onClick={() => void signOut()} aria-label="Sign out"><LogOut /></Button></div>
+      <div className="flex gap-2"><Button asChild variant="brand"><Link to="/sell" search={{}}><BookOpen /> Sell an item</Link></Button><Button variant="outline" onClick={() => void signOut()} aria-label="Sign out"><LogOut /></Button></div>
     </div>
-    {!isApproved ? <div className="surface p-5"><Badge variant="secondary">{profile?.account_status ?? "pending"}</Badge><h2 className="mt-3 font-bold">Your student account is being reviewed.</h2><p className="mt-1 text-sm text-muted-foreground">Complete your profile below so the administrator can verify your JSSATEB registration.</p></div> : <div className="grid grid-cols-2 gap-3 sm:grid-cols-4"><Stat icon={BookOpen} label="Active listings" value={active.length} /><Stat icon={PackageCheck} label="Items sold" value={sold.length} /><Stat icon={Heart} label="Saved items" value={wishlist.data?.length ?? 0} /><Stat icon={Inbox} label="Inquiries" value={inquiries.data?.length ?? 0} /></div>}
+    {!hasMarketplaceAccess ? <div className="surface p-5"><Badge variant="secondary">{profile?.account_status ?? "unavailable"}</Badge><h2 className="mt-3 font-bold">Account access is unavailable.</h2><p className="mt-1 text-sm text-muted-foreground">Contact CampusSwap if you think this is a mistake.</p></div> : <div className="grid grid-cols-2 gap-3 sm:grid-cols-4"><Stat icon={BookOpen} label="Active listings" value={active.length} /><Stat icon={PackageCheck} label="Items sold" value={sold.length} /><Stat icon={Heart} label="Saved items" value={wishlist.data?.length ?? 0} /><Stat icon={Inbox} label="Inquiries" value={inquiries.data?.length ?? 0} /></div>}
     <Tabs defaultValue="listings" className="space-y-4">
       <TabsList className="grid h-auto w-full grid-cols-3 sm:grid-cols-5">
         <TabsTrigger value="listings"><BookOpen className="mr-1.5 h-4 w-4" />Listings</TabsTrigger>
@@ -114,11 +150,10 @@ function DashboardPage() {
       </TabsContent>
       <TabsContent value="wishlist">{wishlist.data?.length ? <ListingGrid listings={wishlist.data} urls={urls} /> : <Empty title="Your wishlist is empty" body="Save useful listings and find them here." action="Explore listings" to="/explore" />}</TabsContent>
       <TabsContent value="inquiries" className="space-y-3">{inquiries.data?.length ? inquiries.data.map((i) => <Inquiry key={i.id} inquiry={i} isSeller={i.seller_id === session?.user.id} imageUrl={i.listing?.image_paths?.[0] ? urls?.[i.listing.image_paths[0]] : undefined} onClose={() => void closeInquiry(i.id)} />) : <Empty title="No inquiries yet" body="Your messages to buyers and sellers will appear here." action="Find something" to="/explore" />}</TabsContent>
-      <TabsContent value="profile"><form onSubmit={updateProfile} className="surface max-w-xl space-y-4 p-5"><div><h2 className="font-bold">Student profile</h2><p className="text-sm text-muted-foreground">Your name and study details shown to approved students.</p></div><div className="space-y-2"><Label htmlFor="profile-name">Full name</Label><Input id="profile-name" maxLength={100} value={fullName} onChange={(e) => setFullName(e.target.value)} /></div><div className="space-y-2"><Label>Email address</Label><Input value={profile?.email ?? ""} readOnly disabled /></div><div className="space-y-2"><Label>College</Label><Input value="JSS Academy of Technical Education, Bengaluru" readOnly disabled /></div><div className="grid grid-cols-2 gap-3"><div className="space-y-2"><Label>Branch</Label><Select value={branch} onValueChange={setBranch}><SelectTrigger aria-label="Profile branch"><SelectValue placeholder="Choose" /></SelectTrigger><SelectContent>{BRANCHES.map((b) => <SelectItem key={b} value={b}>{b}</SelectItem>)}</SelectContent></Select></div><div className="space-y-2"><Label>Semester</Label><Select value={semester} onValueChange={setSemester}><SelectTrigger aria-label="Profile semester"><SelectValue placeholder="Choose" /></SelectTrigger><SelectContent>{[1,2,3,4,5,6,7,8].map((s) => <SelectItem key={s} value={String(s)}>Semester {s}</SelectItem>)}</SelectContent></Select></div></div><Button type="submit" variant="brand" disabled={profileBusy}>{profileBusy && <Loader2 className="animate-spin" />} Save profile</Button></form></TabsContent>
+      <TabsContent value="profile"><form onSubmit={updateProfile} className="surface max-w-xl space-y-4 p-5"><div><h2 className="font-bold">Student profile</h2><p className="text-sm text-muted-foreground">Your college appears with your listings.</p></div><div className="space-y-2"><Label htmlFor="profile-name">Full name</Label><Input id="profile-name" maxLength={100} value={fullName} onChange={(e) => setFullName(e.target.value)} /></div><div className="space-y-2"><Label>Email address</Label><Input value={profile?.email ?? ""} readOnly disabled /></div><div className="space-y-2"><Label htmlFor="profile-college">College name</Label><Input id="profile-college" maxLength={160} value={collegeName || college.data?.name || ""} onChange={(e) => setCollegeName(e.target.value)} /></div><div className="grid grid-cols-2 gap-3"><div className="space-y-2"><Label>Branch</Label><Select value={branch} onValueChange={setBranch}><SelectTrigger aria-label="Profile branch"><SelectValue placeholder="Choose" /></SelectTrigger><SelectContent>{BRANCHES.map((b) => <SelectItem key={b} value={b}>{b}</SelectItem>)}</SelectContent></Select></div><div className="space-y-2"><Label>Semester</Label><Select value={semester} onValueChange={setSemester}><SelectTrigger aria-label="Profile semester"><SelectValue placeholder="Choose" /></SelectTrigger><SelectContent>{[1,2,3,4,5,6,7,8].map((s) => <SelectItem key={s} value={String(s)}>Semester {s}</SelectItem>)}</SelectContent></Select></div></div><Button type="submit" variant="brand" disabled={profileBusy}>{profileBusy && <Loader2 className="animate-spin" />} Save profile</Button></form></TabsContent>
       <TabsContent value="settings" className="space-y-4">
         <form onSubmit={changePassword} className="surface max-w-xl space-y-4 p-5"><div><h2 className="font-bold">Change password</h2><p className="text-sm text-muted-foreground">Confirm your current password before choosing a new one.</p></div><div className="space-y-2"><Label htmlFor="current-password">Current password</Label><Input id="current-password" type="password" autoComplete="current-password" maxLength={128} value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} /></div><div className="space-y-2"><Label htmlFor="new-password">New password</Label><Input id="new-password" type="password" autoComplete="new-password" minLength={8} maxLength={128} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} /></div><Button type="submit" variant="brand" disabled={passwordBusy}>{passwordBusy && <Loader2 className="animate-spin" />} Update password</Button></form>
         <div className="surface flex items-center justify-between gap-4 p-5"><div><h2 className="font-bold">Sign out</h2><p className="text-sm text-muted-foreground">Sign out of your CampusSwap account on this device.</p></div><Button variant="outline" onClick={() => void signOut()}><LogOut /> Sign out</Button></div>
-        {isAdmin && <div className="surface flex items-center justify-between gap-4 p-5"><div><h2 className="font-bold">Marketplace administration</h2><p className="text-sm text-muted-foreground">Review registrations, listings and reports.</p></div><Button asChild variant="outline"><Link to="/admin">Admin dashboard</Link></Button></div>}
       </TabsContent>
     </Tabs>
   </div>;
@@ -128,9 +163,9 @@ function Stat({ icon: Icon, label, value }: { icon: typeof BookOpen; label: stri
   return <div className="surface p-4"><Icon className="h-4 w-4 text-brand" /><p className="mt-3 font-display text-2xl font-bold">{value}</p><p className="text-xs text-muted-foreground">{label}</p></div>;
 }
 function Empty({ title, body, action, to }: { title: string; body: string; action: string; to: "/sell" | "/explore" }) {
-  return <div className="surface flex flex-col items-center py-12 text-center"><BookOpen className="h-7 w-7 text-muted-foreground" /><h2 className="mt-3 font-bold">{title}</h2><p className="mt-1 text-sm text-muted-foreground">{body}</p><Button asChild variant="brand" size="sm" className="mt-4"><Link to={to}>{action}</Link></Button></div>;
+  return <div className="surface flex flex-col items-center py-12 text-center"><BookOpen className="h-7 w-7 text-muted-foreground" /><h2 className="mt-3 font-bold">{title}</h2><p className="mt-1 text-sm text-muted-foreground">{body}</p><Button asChild variant="brand" size="sm" className="mt-4">{to === "/sell" ? <Link to="/sell" search={{}}>{action}</Link> : <Link to="/explore" search={{ sort: "newest" }}>{action}</Link>}</Button></div>;
 }
-function Inquiry({ inquiry, isSeller, imageUrl, onClose }: { inquiry: any; isSeller: boolean; imageUrl?: string; onClose: () => void }) {
+function Inquiry({ inquiry, isSeller, imageUrl, onClose }: { inquiry: any; isSeller: boolean; imageUrl?: string | undefined; onClose: () => void }) {
   const [reply, setReply] = useState(inquiry.seller_response ?? "");
   const [busy, setBusy] = useState(false);
   const queryClient = useQueryClient();
@@ -140,7 +175,10 @@ function Inquiry({ inquiry, isSeller, imageUrl, onClose }: { inquiry: any; isSel
     setBusy(true);
     const { error } = await supabase.from("inquiries").update({ seller_response: reply.trim(), status: "responded" }).eq("id", inquiry.id);
     setBusy(false);
-    if (error) return toast.error(error.message);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
     toast.success("Reply sent privately to the student.");
     await queryClient.invalidateQueries({ queryKey: ["inquiries"] });
   };
