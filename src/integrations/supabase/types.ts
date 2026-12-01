@@ -23,6 +23,7 @@ export type Database = {
           name: string
           slug: string
         }
+        ComputedFields: never
         Insert: {
           city?: string
           created_at?: string
@@ -53,6 +54,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           buyer_id: string
           created_at?: string
@@ -133,6 +135,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           branch: string
           category_id: string
@@ -210,6 +213,7 @@ export type Database = {
           position: number
           slug: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -239,6 +243,7 @@ export type Database = {
           semester: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           account_status?: string
           avatar_path?: string | null
@@ -284,6 +289,7 @@ export type Database = {
           reporter_id: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           details?: string | null
@@ -349,6 +355,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -372,6 +379,7 @@ export type Database = {
           verified_at: string
           verified_by: string | null
         }
+        ComputedFields: never
         Insert: {
           college_id: string
           created_at?: string
@@ -419,6 +427,7 @@ export type Database = {
           listing_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -466,6 +475,7 @@ export type Database = {
           id: string | null
           semester: number | null
         }
+        ComputedFields: never
         Insert: {
           avatar_path?: string | null
           branch?: string | null
@@ -504,7 +514,7 @@ export type Database = {
       }
       is_approved_student: { Args: { _user_id: string }; Returns: boolean }
       listing_save_counts: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           listing_id: string
           saves: number
