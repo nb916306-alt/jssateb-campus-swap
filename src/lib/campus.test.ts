@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { discountPercent, formatINR, hasMarketplaceAccess, listingSchema, validateImages } from "./campus";
+import { discountPercent, formatINR, hasMarketplaceAccess, listingSchema, profileSchema, validateImages } from "./campus";
 
 const base = {
   title: "Engineering Maths Vol 1",
@@ -18,6 +18,11 @@ describe("CampusSwap rules", () => {
     expect(hasMarketplaceAccess("rejected")).toBe(false);
     expect(hasMarketplaceAccess("suspended")).toBe(false);
     expect(hasMarketplaceAccess(null)).toBe(false);
+  });
+
+  it("accepts course names beyond the original engineering-only list", () => {
+    expect(listingSchema.safeParse({ ...base, branch: "English Literature" }).success).toBe(true);
+    expect(profileSchema.safeParse({ full_name: "Alex Student", branch: "Fine Arts", semester: 2 }).success).toBe(true);
   });
 
   it("shows prices in Indian Rupees", () => {

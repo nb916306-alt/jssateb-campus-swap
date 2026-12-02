@@ -15,7 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ExploreRouteImport } from './routes/explore'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated.dashboard'
 import { Route as AuthenticatedSellRouteImport } from './routes/_authenticated.sell'
-import { Route as AuthenticatedListingRouteImport } from './routes/_authenticated.listing.'
+import { Route as AuthenticatedListingIdRouteImport } from './routes/_authenticated.listing.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -46,9 +46,9 @@ const AuthenticatedSellRoute = AuthenticatedSellRouteImport.update({
   path: '/sell',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedListingRoute = AuthenticatedListingRouteImport.update({
-  id: '/listing/',
-  path: '/listing/',
+const AuthenticatedListingIdRoute = AuthenticatedListingIdRouteImport.update({
+  id: '/listing/$id',
+  path: '/listing/$id',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 
@@ -58,7 +58,7 @@ export interface FileRoutesByFullPath {
   '/explore': typeof ExploreRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/sell': typeof AuthenticatedSellRoute
-  '/listing/': typeof AuthenticatedListingRoute
+  '/listing/$id': typeof AuthenticatedListingIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -66,7 +66,7 @@ export interface FileRoutesByTo {
   '/explore': typeof ExploreRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/sell': typeof AuthenticatedSellRoute
-  '/listing': typeof AuthenticatedListingRoute
+  '/listing/$id': typeof AuthenticatedListingIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -76,13 +76,14 @@ export interface FileRoutesById {
   '/explore': typeof ExploreRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/sell': typeof AuthenticatedSellRoute
-  '/_authenticated/listing/': typeof AuthenticatedListingRoute
+  '/_authenticated/listing/$id': typeof AuthenticatedListingIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/auth' | '/explore' | '/dashboard' | '/sell' | '/listing/'
+  fullPaths:
+    '/' | '/auth' | '/explore' | '/dashboard' | '/sell' | '/listing/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth' | '/explore' | '/dashboard' | '/sell' | '/listing'
+  to: '/' | '/auth' | '/explore' | '/dashboard' | '/sell' | '/listing/$id'
   id:
     | '__root__'
     | '/'
@@ -91,7 +92,7 @@ export interface FileRouteTypes {
     | '/explore'
     | '/_authenticated/dashboard'
     | '/_authenticated/sell'
-    | '/_authenticated/listing/'
+    | '/_authenticated/listing/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -145,11 +146,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSellRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/listing/': {
-      id: '/_authenticated/listing/'
-      path: '/listing'
-      fullPath: '/listing/'
-      preLoaderRoute: typeof AuthenticatedListingRouteImport
+    '/_authenticated/listing/$id': {
+      id: '/_authenticated/listing/$id'
+      path: '/listing/$id'
+      fullPath: '/listing/$id'
+      preLoaderRoute: typeof AuthenticatedListingIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
   }
@@ -158,13 +159,13 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedSellRoute: typeof AuthenticatedSellRoute
-  AuthenticatedListingRoute: typeof AuthenticatedListingRoute
+  AuthenticatedListingIdRoute: typeof AuthenticatedListingIdRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedSellRoute: AuthenticatedSellRoute,
-  AuthenticatedListingRoute: AuthenticatedListingRoute,
+  AuthenticatedListingIdRoute: AuthenticatedListingIdRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

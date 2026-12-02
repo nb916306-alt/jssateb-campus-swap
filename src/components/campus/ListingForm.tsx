@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
-import { BRANCHES, CONDITIONS, IMAGE_BUCKET, MAX_IMAGES, SEMESTERS, listingSchema, validateImages } from "@/lib/campus";
+import { CONDITIONS, IMAGE_BUCKET, MAX_IMAGES, SEMESTERS, listingSchema, validateImages } from "@/lib/campus";
 import { categoriesQuery } from "@/lib/queries";
 import { useSignedUrls } from "./storage";
 
@@ -187,11 +187,8 @@ export function ListingForm({ existing }: { existing?: ExistingListing }) {
             <Input id="subject" maxLength={120} value={values.subject_name} onChange={(e) => set("subject_name")(e.target.value)} placeholder="e.g. Data Structures" />
           </div>
           <div className="space-y-2">
-            <Label>Branch</Label>
-            <Select value={values.branch} onValueChange={set("branch")}>
-              <SelectTrigger aria-label="Branch"><SelectValue placeholder="Choose branch" /></SelectTrigger>
-              <SelectContent>{BRANCHES.map((b) => <SelectItem key={b} value={b}>{b}</SelectItem>)}</SelectContent>
-            </Select>
+            <Label htmlFor="listing-branch">Course or branch</Label>
+            <Input id="listing-branch" maxLength={100} value={values.branch} onChange={(e) => set("branch")(e.target.value)} placeholder="e.g. Computer Science" />
             {field("branch")}
           </div>
           <div className="space-y-2">

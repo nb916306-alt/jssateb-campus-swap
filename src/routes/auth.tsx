@@ -8,7 +8,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Logo } from "@/components/campus/Logo";
-import { BRANCHES } from "@/lib/campus";
 import { safeRedirect } from "@/lib/campus";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
@@ -48,14 +47,14 @@ function AuthPage() {
       if (mode === "signup") {
         if (fullName.trim().length < 2 || fullName.trim().length > 100) throw new Error("Enter your full name.");
         if (collegeName.trim().length < 2 || collegeName.trim().length > 160) throw new Error("Enter your college name.");
-        if (!branch) throw new Error("Choose your branch.");
+        if (branch.trim().length < 2 || branch.trim().length > 100) throw new Error("Enter your course or branch.");
         if (!semester) throw new Error("Choose your semester.");
         const { data, error } = await supabase.auth.signUp({
           email: cleanEmail,
           password,
           options: {
             emailRedirectTo: `${window.location.origin}${redirectTo === "/explore" ? "" : redirectTo}`,
-            data: { full_name: fullName.trim(), branch, semester, college_name: collegeName.trim() },
+            data: { full_name: fullName.trim(), branch: branch.trim(), semester, college_name: collegeName.trim() },
           },
         });
         if (error) throw error;
@@ -65,6 +64,7 @@ function AuthPage() {
           setCheckEmail(true);
         }
       } else {
+        window.sessionStorage.removeItem("campusswap:signup-college");
         const { error } = await supabase.auth.signInWithPassword({ email: cleanEmail, password });
         if (error) throw error;
         await navigate({ to: redirectTo });
@@ -84,8 +84,14 @@ function AuthPage() {
         window.sessionStorage.setItem("campusswap:signup-college", collegeName.trim());
       }
       const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
-      if (result.error) throw result.error;
-      if (!result.redirected) await navigate({ to: redirectTo });
+      if (result.error) {
+        window.sessionStorage.removeItem("campusswap:signup-college");
+        throw result.error;
+      }
+      if (!result.redirected) {
+        window.sessionStorage.removeItem("campusswap:signup-college");
+        await navigate({ to: redirectTo });
+      }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Google sign in didn't work.");
     } finally { setBusy(false); }
@@ -98,8 +104,14 @@ function AuthPage() {
         window.sessionStorage.setItem("campusswap:signup-college", collegeName.trim());
       }
       const result = await lovable.auth.signInWithOAuth("lovable", { redirect_uri: window.location.origin });
-      if (result.error) throw result.error;
-      if (!result.redirected) await navigate({ to: redirectTo });
+      if (result.error) {
+        window.sessionStorage.removeItem("campusswap:signup-college");
+        throw result.error;
+      }
+      if (!result.redirected) {
+        window.sessionStorage.removeItem("campusswap:signup-college");
+        await navigate({ to: redirectTo });
+      }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Sign in with Lovable didn't work.");
     } finally { setBusy(false); }
@@ -135,7 +147,7 @@ function AuthPage() {
                 <div className="space-y-2"><Label htmlFor="fullName">Full name</Label><Input id="fullName" required maxLength={100} autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Your name" /></div>
                 <div className="space-y-2"><Label htmlFor="collegeName">College name</Label><Input id="collegeName" required maxLength={160} autoComplete="organization" value={collegeName} onChange={(e) => setCollegeName(e.target.value)} placeholder="Enter your college" /></div>
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-2"><Label>Branch</Label><Select value={branch} onValueChange={setBranch}><SelectTrigger aria-label="Your branch"><SelectValue placeholder="Choose" /></SelectTrigger><SelectContent>{BRANCHES.map((b) => <SelectItem key={b} value={b}>{b}</SelectItem>)}</SelectContent></Select></div>
+                  <div className="space-y-2"><Label htmlFor="signup-branch">Course or branch</Label><Input id="signup-branch" required maxLength={100} autoComplete="organization-title" value={branch} onChange={(e) => setBranch(e.target.value)} placeholder="e.g. Computer Science" /></div>
                   <div className="space-y-2"><Label>Semester</Label><Select value={semester} onValueChange={setSemester}><SelectTrigger aria-label="Your semester"><SelectValue placeholder="Choose" /></SelectTrigger><SelectContent>{[1,2,3,4,5,6,7,8].map((s) => <SelectItem key={s} value={String(s)}>Semester {s}</SelectItem>)}</SelectContent></Select></div>
                 </div>
               </>}

@@ -14,7 +14,7 @@ import { ApprovedOnly } from "@/components/campus/ApprovedOnly";
 import { ListingGrid, type ListingSummary } from "@/components/campus/ListingCard";
 import { useSignedUrls } from "@/components/campus/storage";
 import { useAuth } from "@/hooks/use-auth";
-import { BRANCHES, profileSchema } from "@/lib/campus";
+import { profileSchema } from "@/lib/campus";
 import { LISTING_CARD_FIELDS } from "@/lib/queries";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -35,7 +35,7 @@ function DashboardPage() {
   const [fullName, setFullName] = useState(profile?.full_name ?? "");
   const [branch, setBranch] = useState(profile?.branch ?? "");
   const [semester, setSemester] = useState(profile?.semester ? String(profile.semester) : "");
-  const [collegeName, setCollegeName] = useState("");
+  const [collegeName, setCollegeName] = useState<string | null>(null);
   const [profileBusy, setProfileBusy] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -84,14 +84,18 @@ function DashboardPage() {
       toast.error(parsed.error.issues[0]?.message ?? "Check your profile details.");
       return;
     }
-    const cleanCollegeName = collegeName.trim();
-    if (cleanCollegeName.length < 2 || cleanCollegeName.length > 160) return toast.error("Enter a college name between 2 and 160 characters.");
+    const cleanCollegeName = (collegeName ?? college.data?.name ?? "").trim();
+    if (cleanCollegeName.length < 2 || cleanCollegeName.length > 160) {
+      toast.error("Enter a college name between 2 and 160 characters.");
+      return;
+    }
     setProfileBusy(true);
     if (cleanCollegeName !== (college.data?.name ?? "")) {
       const { error: collegeError } = await supabase.auth.updateUser({ data: { college_name: cleanCollegeName } });
       if (collegeError) {
         setProfileBusy(false);
-        return toast.error(collegeError.message);
+        toast.error(collegeError.message);
+        return;
       }
     }
     const { error } = await supabase.from("profiles").update({ ...parsed.data }).eq("id", session?.user.id ?? "");
@@ -150,7 +154,7 @@ function DashboardPage() {
       </TabsContent>
       <TabsContent value="wishlist">{wishlist.data?.length ? <ListingGrid listings={wishlist.data} urls={urls} /> : <Empty title="Your wishlist is empty" body="Save useful listings and find them here." action="Explore listings" to="/explore" />}</TabsContent>
       <TabsContent value="inquiries" className="space-y-3">{inquiries.data?.length ? inquiries.data.map((i) => <Inquiry key={i.id} inquiry={i} isSeller={i.seller_id === session?.user.id} imageUrl={i.listing?.image_paths?.[0] ? urls?.[i.listing.image_paths[0]] : undefined} onClose={() => void closeInquiry(i.id)} />) : <Empty title="No inquiries yet" body="Your messages to buyers and sellers will appear here." action="Find something" to="/explore" />}</TabsContent>
-      <TabsContent value="profile"><form onSubmit={updateProfile} className="surface max-w-xl space-y-4 p-5"><div><h2 className="font-bold">Student profile</h2><p className="text-sm text-muted-foreground">Your college appears with your listings.</p></div><div className="space-y-2"><Label htmlFor="profile-name">Full name</Label><Input id="profile-name" maxLength={100} value={fullName} onChange={(e) => setFullName(e.target.value)} /></div><div className="space-y-2"><Label>Email address</Label><Input value={profile?.email ?? ""} readOnly disabled /></div><div className="space-y-2"><Label htmlFor="profile-college">College name</Label><Input id="profile-college" maxLength={160} value={collegeName || college.data?.name || ""} onChange={(e) => setCollegeName(e.target.value)} /></div><div className="grid grid-cols-2 gap-3"><div className="space-y-2"><Label>Branch</Label><Select value={branch} onValueChange={setBranch}><SelectTrigger aria-label="Profile branch"><SelectValue placeholder="Choose" /></SelectTrigger><SelectContent>{BRANCHES.map((b) => <SelectItem key={b} value={b}>{b}</SelectItem>)}</SelectContent></Select></div><div className="space-y-2"><Label>Semester</Label><Select value={semester} onValueChange={setSemester}><SelectTrigger aria-label="Profile semester"><SelectValue placeholder="Choose" /></SelectTrigger><SelectContent>{[1,2,3,4,5,6,7,8].map((s) => <SelectItem key={s} value={String(s)}>Semester {s}</SelectItem>)}</SelectContent></Select></div></div><Button type="submit" variant="brand" disabled={profileBusy}>{profileBusy && <Loader2 className="animate-spin" />} Save profile</Button></form></TabsContent>
+      <TabsContent value="profile"><form onSubmit={updateProfile} className="surface max-w-xl space-y-4 p-5"><div><h2 className="font-bold">Student profile</h2><p className="text-sm text-muted-foreground">Your college appears with your listings.</p></div><div className="space-y-2"><Label htmlFor="profile-name">Full name</Label><Input id="profile-name" maxLength={100} value={fullName} onChange={(e) => setFullName(e.target.value)} /></div><div className="space-y-2"><Label>Email address</Label><Input value={profile?.email ?? ""} readOnly disabled /></div><div className="space-y-2"><Label htmlFor="profile-college">College name</Label><Input id="profile-college" maxLength={160} value={collegeName ?? college.data?.name ?? ""} onChange={(e) => setCollegeName(e.target.value)} /></div><div className="grid grid-cols-2 gap-3"><div className="space-y-2"><Label htmlFor="profile-branch">Course or branch</Label><Input id="profile-branch" maxLength={100} value={branch} onChange={(e) => setBranch(e.target.value)} /></div><div className="space-y-2"><Label>Semester</Label><Select value={semester} onValueChange={setSemester}><SelectTrigger aria-label="Profile semester"><SelectValue placeholder="Choose" /></SelectTrigger><SelectContent>{[1,2,3,4,5,6,7,8].map((s) => <SelectItem key={s} value={String(s)}>Semester {s}</SelectItem>)}</SelectContent></Select></div></div><Button type="submit" variant="brand" disabled={profileBusy}>{profileBusy && <Loader2 className="animate-spin" />} Save profile</Button></form></TabsContent>
       <TabsContent value="settings" className="space-y-4">
         <form onSubmit={changePassword} className="surface max-w-xl space-y-4 p-5"><div><h2 className="font-bold">Change password</h2><p className="text-sm text-muted-foreground">Confirm your current password before choosing a new one.</p></div><div className="space-y-2"><Label htmlFor="current-password">Current password</Label><Input id="current-password" type="password" autoComplete="current-password" maxLength={128} value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} /></div><div className="space-y-2"><Label htmlFor="new-password">New password</Label><Input id="new-password" type="password" autoComplete="new-password" minLength={8} maxLength={128} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} /></div><Button type="submit" variant="brand" disabled={passwordBusy}>{passwordBusy && <Loader2 className="animate-spin" />} Update password</Button></form>
         <div className="surface flex items-center justify-between gap-4 p-5"><div><h2 className="font-bold">Sign out</h2><p className="text-sm text-muted-foreground">Sign out of your CampusSwap account on this device.</p></div><Button variant="outline" onClick={() => void signOut()}><LogOut /> Sign out</Button></div>
@@ -171,7 +175,10 @@ function Inquiry({ inquiry, isSeller, imageUrl, onClose }: { inquiry: any; isSel
   const queryClient = useQueryClient();
   const submitReply = async (e: FormEvent) => {
     e.preventDefault();
-    if (reply.trim().length < 1 || reply.length > 1000) return toast.error("Reply must be 1 to 1,000 characters.");
+    if (reply.trim().length < 1 || reply.length > 1000) {
+      toast.error("Reply must be 1 to 1,000 characters.");
+      return;
+    }
     setBusy(true);
     const { error } = await supabase.from("inquiries").update({ seller_response: reply.trim(), status: "responded" }).eq("id", inquiry.id);
     setBusy(false);

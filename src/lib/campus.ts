@@ -1,18 +1,5 @@
 import { z } from "zod";
 
-export const BRANCHES = [
-  "Computer Science & Engineering",
-  "CSE (AI & ML)",
-  "Information Science & Engineering",
-  "Electronics & Communication Engineering",
-  "Electronics & Instrumentation Engineering",
-  "Mechanical Engineering",
-  "Civil Engineering",
-  "Robotics and Automation",
-  "Industrial Engineering & Management",
-  "First Year (Common)",
-] as const;
-
 export const SEMESTERS = [1, 2, 3, 4, 5, 6, 7, 8] as const;
 export const CONDITIONS = ["Like New", "Good", "Used"] as const;
 export const MAX_IMAGES = 5;
@@ -57,7 +44,7 @@ export const listingSchema = z
   .object({
     title: z.string().trim().min(4, "Title must be at least 4 characters").max(120),
     category_id: z.string().uuid("Choose a category"),
-    branch: z.enum(BRANCHES, { errorMap: () => ({ message: "Choose a branch" }) }),
+    branch: z.string().trim().min(2, "Enter your course or branch").max(100),
     semester: z.coerce.number().int().min(1).max(8),
     subject_name: z.string().trim().max(120).optional().or(z.literal("")),
     description: z.string().trim().min(10, "Describe the item in at least 10 characters").max(2000),
@@ -76,7 +63,7 @@ export type ListingInput = z.infer<typeof listingSchema>;
 
 export const profileSchema = z.object({
   full_name: z.string().trim().min(2, "Enter your name").max(100),
-  branch: z.enum(BRANCHES),
+  branch: z.string().trim().min(2, "Enter your course or branch").max(100),
   semester: z.coerce.number().int().min(1).max(8),
 });
 

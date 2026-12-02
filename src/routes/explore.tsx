@@ -11,7 +11,7 @@ import { ListingGrid, type ListingSummary } from "@/components/campus/ListingCar
 import { ApprovedOnly } from "@/components/campus/ApprovedOnly";
 import { useSignedUrls } from "@/components/campus/storage";
 import { supabase } from "@/integrations/supabase/client";
-import { BRANCHES, CONDITIONS } from "@/lib/campus";
+import { CONDITIONS } from "@/lib/campus";
 import { cleanSearch, LISTING_CARD_FIELDS, categoriesQuery, collegesQuery } from "@/lib/queries";
 import { useQuery as useRQ } from "@tanstack/react-query";
 
@@ -59,7 +59,10 @@ function ExplorePage() {
         const term = cleanSearch(filters.q);
         if (term) req = req.or(`title.ilike.%${term}%,subject_name.ilike.%${term}%,description.ilike.%${term}%`);
       }
-      if (filters.branch) req = req.eq("branch", filters.branch);
+      if (filters.branch) {
+        const branchTerm = cleanSearch(filters.branch);
+        if (branchTerm) req = req.ilike("branch", `%${branchTerm}%`);
+      }
       if (filters.college) req = req.eq("college_id", filters.college);
       if (filters.semester) req = req.eq("semester", filters.semester);
       if (filters.condition) req = req.eq("condition", filters.condition);
@@ -116,9 +119,7 @@ function ExplorePage() {
             <Select value={search.college ?? "all"} onValueChange={(v) => update({ college: v === "all" ? undefined : v })}>
               <SelectTrigger aria-label="Filter by college"><SelectValue placeholder="All colleges" /></SelectTrigger><SelectContent><SelectItem value="all">All colleges</SelectItem>{colleges.map((college) => <SelectItem key={college.id} value={college.id}>{college.name}</SelectItem>)}</SelectContent>
             </Select>
-            <Select value={search.branch ?? "all"} onValueChange={(v) => update({ branch: v === "all" ? undefined : v })}>
-              <SelectTrigger aria-label="Filter by branch"><SelectValue placeholder="Branch" /></SelectTrigger><SelectContent><SelectItem value="all">All branches</SelectItem>{BRANCHES.map((b) => <SelectItem key={b} value={b}>{b}</SelectItem>)}</SelectContent>
-            </Select>
+            <Input aria-label="Filter by course or branch" maxLength={100} placeholder="Course or branch" value={search.branch ?? ""} onChange={(e) => update({ branch: e.target.value || undefined })} />
             <Select value={search.semester ? String(search.semester) : "all"} onValueChange={(v) => update({ semester: v === "all" ? undefined : Number(v) })}>
               <SelectTrigger aria-label="Filter by semester"><SelectValue placeholder="Semester" /></SelectTrigger><SelectContent><SelectItem value="all">All semesters</SelectItem>{[1,2,3,4,5,6,7,8].map((s) => <SelectItem key={s} value={String(s)}>Semester {s}</SelectItem>)}</SelectContent>
             </Select>

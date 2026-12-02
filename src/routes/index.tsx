@@ -74,8 +74,8 @@ function HomePage() {
           </div>
           <div className="max-w-xl"><SearchBar large /></div>
           <div className="flex flex-wrap gap-3 pt-1">
-            <Button asChild variant="brand" size="lg"><Link to="/explore">Explore listings <ArrowRight /></Link></Button>
-            <Button asChild variant="heroOutline" size="lg"><Link to="/sell">Sell an item</Link></Button>
+            <Button asChild variant="brand" size="lg"><Link to="/explore" search={{ sort: "newest" }}>Explore listings <ArrowRight /></Link></Button>
+            <Button asChild variant="heroOutline" size="lg"><Link to="/sell" search={{}}>Sell an item</Link></Button>
           </div>
         </div>
         <div className="pointer-events-none absolute -right-10 bottom-0 hidden h-full w-[36%] items-end justify-center opacity-25 lg:flex" aria-hidden>
@@ -88,13 +88,13 @@ function HomePage() {
       <section aria-labelledby="categories-heading">
         <div className="mb-4 flex items-end justify-between gap-4">
             <div><p className="text-xs font-bold uppercase text-brand">Browse the marketplace</p><h2 id="categories-heading" className="mt-1 text-xl font-bold">Shop by category</h2></div>
-          <Link to="/explore" className="flex items-center gap-1 text-sm font-semibold text-brand">View all <ArrowRight className="h-4 w-4" /></Link>
+          <Link to="/explore" search={{ sort: "newest" }} className="flex items-center gap-1 text-sm font-semibold text-brand">View all <ArrowRight className="h-4 w-4" /></Link>
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
           {categories.map((c, i) => {
             const Icon = categoryIcons[i] ?? Package;
             return (
-              <Link key={c.id} to="/explore" search={{ category: c.slug }} className="surface flex min-h-24 flex-col items-start justify-between gap-3 p-3 transition-colors hover:bg-brand-soft hover:text-brand">
+              <Link key={c.id} to="/explore" search={{ category: c.slug, sort: "newest" }} className="surface flex min-h-24 flex-col items-start justify-between gap-3 p-3 transition-colors hover:bg-brand-soft hover:text-brand">
                 <Icon className="h-5 w-5 text-brand" aria-hidden />
                 <span className="text-xs font-semibold leading-snug">{c.name}</span>
               </Link>
@@ -107,14 +107,14 @@ function HomePage() {
         <section aria-labelledby="recent-heading">
           <div className="mb-4 flex items-end justify-between gap-4">
             <div><p className="text-xs font-bold uppercase text-brand">Just added</p><h2 id="recent-heading" className="mt-1 text-xl font-bold">Recently listed</h2></div>
-            <Link to="/explore" className="flex items-center gap-1 text-sm font-semibold text-brand">See all <ArrowRight className="h-4 w-4" /></Link>
+            <Link to="/explore" search={{ sort: "newest" }} className="flex items-center gap-1 text-sm font-semibold text-brand">See all <ArrowRight className="h-4 w-4" /></Link>
           </div>
           {ready && recent.length ? <ListingGrid listings={recent.slice(0, 8)} urls={urls} /> : <EmptyFeed />}
         </section>
         <section aria-labelledby="popular-heading" className="rounded-2xl bg-brand-soft p-5 sm:p-7">
           <div className="mb-5 flex items-end justify-between gap-4">
             <div><p className="flex items-center gap-1 text-xs font-bold uppercase text-brand"><Sparkles className="h-3.5 w-3.5" /> Student favourites</p><h2 id="popular-heading" className="mt-1 text-xl font-bold">Popular listings</h2></div>
-            <Link to="/explore" className="flex items-center gap-1 text-sm font-semibold text-brand">Explore <ArrowRight className="h-4 w-4" /></Link>
+            <Link to="/explore" search={{ sort: "newest" }} className="flex items-center gap-1 text-sm font-semibold text-brand">Explore <ArrowRight className="h-4 w-4" /></Link>
           </div>
           {popular.length ? <ListingGrid listings={popular.slice(0, 4)} urls={urls} /> : <EmptyFeed compact />}
         </section>
@@ -129,7 +129,7 @@ function HomePage() {
       {!hasMarketplaceAccess && ready && !session && (
         <section className="surface flex flex-col items-start justify-between gap-4 p-6 sm:flex-row sm:items-center">
           <div><h2 className="text-lg font-bold">Your next great find is waiting.</h2><p className="mt-1 text-sm text-muted-foreground">Join with your college name to browse and trade with students.</p></div>
-          <Button asChild variant="brand"><Link to="/auth">Join CampusSwap <ArrowRight /></Link></Button>
+          <Button asChild variant="brand"><Link to="/auth" search={{ redirect: "/explore" }}>Join CampusSwap <ArrowRight /></Link></Button>
         </section>
       )}
       <section className="flex flex-col items-center gap-3 border-t py-6 text-center text-xs text-muted-foreground">
@@ -146,7 +146,7 @@ function EmptyFeed({ compact = false }: { compact?: boolean }) {
       <BookOpen className="h-7 w-7 text-muted-foreground" aria-hidden />
       <p className="mt-3 text-sm font-semibold">The first find is yours to post.</p>
       <p className="mt-1 text-xs text-muted-foreground">No listings yet — add something useful for your classmates.</p>
-      <Button asChild variant="brand" size="sm" className="mt-4"><Link to="/sell">Sell an item</Link></Button>
+      <Button asChild variant="brand" size="sm" className="mt-4"><Link to="/sell" search={{}}>Sell an item</Link></Button>
     </div>
   );
 }

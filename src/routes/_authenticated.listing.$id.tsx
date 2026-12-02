@@ -26,7 +26,7 @@ const detailQuery = (id: string) => queryOptions({
   },
 });
 
-export const Route = createFileRoute("/_authenticated/listing/")({
+export const Route = createFileRoute("/_authenticated/listing/$id")({
   loader: ({ context, params }) => context.queryClient.ensureQueryData(detailQuery(params.id)),
   head: ({ params }) => ({ meta: [
     { title: "Campus listing | CampusSwap" },
