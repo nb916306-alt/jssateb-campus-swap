@@ -75,7 +75,7 @@ function HomePage() {
           <div className="max-w-xl"><SearchBar large /></div>
           <div className="flex flex-wrap gap-3 pt-1">
             <Button asChild variant="brand" size="lg"><Link to="/explore" search={{ sort: "newest" }}>Explore listings <ArrowRight /></Link></Button>
-            <Button asChild variant="heroOutline" size="lg"><Link to="/sell" search={{}}>Sell an item</Link></Button>
+            <Button asChild variant="heroOutline" size="lg"><Link to="/sell" search={{ listingId: undefined }}>Sell an item</Link></Button>
           </div>
         </div>
         <div className="pointer-events-none absolute -right-10 bottom-0 hidden h-full w-[36%] items-end justify-center opacity-25 lg:flex" aria-hidden>
@@ -146,7 +146,7 @@ function EmptyFeed({ compact = false }: { compact?: boolean }) {
       <BookOpen className="h-7 w-7 text-muted-foreground" aria-hidden />
       <p className="mt-3 text-sm font-semibold">The first find is yours to post.</p>
       <p className="mt-1 text-xs text-muted-foreground">No listings yet — add something useful for your classmates.</p>
-      <Button asChild variant="brand" size="sm" className="mt-4"><Link to="/sell" search={{}}>Sell an item</Link></Button>
+      <Button asChild variant="brand" size="sm" className="mt-4"><Link to="/sell" search={{ listingId: undefined }}>Sell an item</Link></Button>
     </div>
   );
 }

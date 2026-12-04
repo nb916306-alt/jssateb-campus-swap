@@ -17,7 +17,7 @@ const editListing = (id: string) => queryOptions({
 });
 
 export const Route = createFileRoute("/_authenticated/sell")({
-  validateSearch: (s: Record<string, unknown>) => ({ listingId: typeof s.listingId === "string" ? s.listingId : undefined }),
+  validateSearch: (s: Record<string, unknown>) => ({ listingId: typeof s["listingId"] === "string" ? s["listingId"] : undefined }),
   loaderDeps: ({ search: { listingId } }) => ({ listingId }),
   loader: ({ context, deps }) => deps.listingId ? context.queryClient.ensureQueryData(editListing(deps.listingId)) : null,
   head: () => ({ meta: [

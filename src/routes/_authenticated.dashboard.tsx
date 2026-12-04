@@ -137,7 +137,7 @@ function DashboardPage() {
   return <div className="mx-auto max-w-5xl space-y-6">
     <div className="flex flex-wrap items-start justify-between gap-4">
       <div><p className="text-xs font-bold uppercase text-brand">Your campus shelf</p><h1 className="mt-1 text-2xl font-bold">Hi, {profile?.full_name?.split(" ")[0] || "there"}</h1><p className="mt-1 text-sm text-muted-foreground">Your CampusSwap activity and account.</p></div>
-      <div className="flex gap-2"><Button asChild variant="brand"><Link to="/sell" search={{}}><BookOpen /> Sell an item</Link></Button><Button variant="outline" onClick={() => void signOut()} aria-label="Sign out"><LogOut /></Button></div>
+      <div className="flex gap-2"><Button asChild variant="brand"><Link to="/sell" search={{ listingId: undefined }}><BookOpen /> Sell an item</Link></Button><Button variant="outline" onClick={() => void signOut()} aria-label="Sign out"><LogOut /></Button></div>
     </div>
     {!hasMarketplaceAccess ? <div className="surface p-5"><Badge variant="secondary">{profile?.account_status ?? "unavailable"}</Badge><h2 className="mt-3 font-bold">Account access is unavailable.</h2><p className="mt-1 text-sm text-muted-foreground">Contact CampusSwap if you think this is a mistake.</p></div> : <div className="grid grid-cols-2 gap-3 sm:grid-cols-4"><Stat icon={BookOpen} label="Active listings" value={active.length} /><Stat icon={PackageCheck} label="Items sold" value={sold.length} /><Stat icon={Heart} label="Saved items" value={wishlist.data?.length ?? 0} /><Stat icon={Inbox} label="Inquiries" value={inquiries.data?.length ?? 0} /></div>}
     <Tabs defaultValue="listings" className="space-y-4">
@@ -167,7 +167,7 @@ function Stat({ icon: Icon, label, value }: { icon: typeof BookOpen; label: stri
   return <div className="surface p-4"><Icon className="h-4 w-4 text-brand" /><p className="mt-3 font-display text-2xl font-bold">{value}</p><p className="text-xs text-muted-foreground">{label}</p></div>;
 }
 function Empty({ title, body, action, to }: { title: string; body: string; action: string; to: "/sell" | "/explore" }) {
-  return <div className="surface flex flex-col items-center py-12 text-center"><BookOpen className="h-7 w-7 text-muted-foreground" /><h2 className="mt-3 font-bold">{title}</h2><p className="mt-1 text-sm text-muted-foreground">{body}</p><Button asChild variant="brand" size="sm" className="mt-4">{to === "/sell" ? <Link to="/sell" search={{}}>{action}</Link> : <Link to="/explore" search={{ sort: "newest" }}>{action}</Link>}</Button></div>;
+  return <div className="surface flex flex-col items-center py-12 text-center"><BookOpen className="h-7 w-7 text-muted-foreground" /><h2 className="mt-3 font-bold">{title}</h2><p className="mt-1 text-sm text-muted-foreground">{body}</p><Button asChild variant="brand" size="sm" className="mt-4">{to === "/sell" ? <Link to="/sell" search={{ listingId: undefined }}>{action}</Link> : <Link to="/explore" search={{ sort: "newest" }}>{action}</Link>}</Button></div>;
 }
 function Inquiry({ inquiry, isSeller, imageUrl, onClose }: { inquiry: any; isSeller: boolean; imageUrl?: string | undefined; onClose: () => void }) {
   const [reply, setReply] = useState(inquiry.seller_response ?? "");

@@ -28,7 +28,7 @@ export interface ExistingListing {
   image_paths: string[];
 }
 
-export function ListingForm({ existing }: { existing?: ExistingListing }) {
+export function ListingForm({ existing }: { existing?: ExistingListing | undefined }) {
   const { session, profile } = useAuth();
   const navigate = useNavigate();
   const { data: categories = [] } = useQuery(categoriesQuery);

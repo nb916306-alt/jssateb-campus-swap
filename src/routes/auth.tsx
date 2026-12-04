@@ -13,7 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 
 export const Route = createFileRoute("/auth")({
-  validateSearch: (s: Record<string, unknown>) => ({ redirect: typeof s.redirect === "string" ? safeRedirect(s.redirect) : "/explore" }),
+  validateSearch: (s: Record<string, unknown>) => ({ redirect: typeof s["redirect"] === "string" ? safeRedirect(s["redirect"]) : "/explore" }),
   head: () => ({ meta: [
     { title: "Sign in or register | CampusSwap" },
     { name: "description", content: "Sign in or register to trade affordable study materials with students at your college." },

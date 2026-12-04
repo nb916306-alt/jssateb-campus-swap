@@ -69,7 +69,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </Link>
             )}
             <Button asChild variant="brand" className="ml-2">
-              <Link to="/sell" search={{}}>
+              <Link to="/sell" search={{ listingId: undefined }}>
                 <PlusCircle /> Sell an item
               </Link>
             </Button>

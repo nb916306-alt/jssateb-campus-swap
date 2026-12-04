@@ -82,7 +82,7 @@ function ExplorePage() {
   const paths = useMemo(() => items.flatMap((l) => l.image_paths.slice(0, 1)), [items]);
   const { data: urls } = useSignedUrls(paths);
   const activeCount = [filters.category, filters.college, filters.branch, filters.semester, filters.condition, filters.min, filters.max].filter((x) => x !== undefined).length;
-  const update = (patch: Partial<typeof search>) => void navigate({ to: "/explore", search: (prev) => ({ ...prev, ...patch }), replace: true });
+  const update = (patch: Partial<typeof search>) => void navigate({ to: "/explore", search: (prev) => ({ ...prev, ...patch, sort: patch.sort ?? prev.sort }), replace: true });
   const clear = () => { setQInput(""); void navigate({ to: "/explore", search: { sort: "newest" }, replace: true }); };
 
   return (

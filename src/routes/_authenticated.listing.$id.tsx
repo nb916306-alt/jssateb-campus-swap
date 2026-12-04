@@ -1,5 +1,5 @@
 import { createFileRoute, notFound, useNavigate } from "@tanstack/react-router";
-import { queryOptions, useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useQuery, useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState, type FormEvent } from "react";
 import { ArrowLeft, CalendarDays, ChevronLeft, ChevronRight, Heart, MessageCircle, ShieldCheck, Flag, Loader2, ImageOff } from "lucide-react";
 import { toast } from "sonner";
@@ -38,7 +38,7 @@ export const Route = createFileRoute("/_authenticated/listing/$id")({
   ] }),
   component: ListingDetail,
   notFoundComponent: () => <div className="surface mx-auto max-w-lg p-8 text-center"><h1 className="text-xl font-bold">Listing not found</h1><p className="mt-2 text-sm text-muted-foreground">This item may have been removed or sold.</p><Button className="mt-5" onClick={() => history.back()}>Go back</Button></div>,
-  errorComponent: ({ error }) => <div role="alert" className="surface mx-auto max-w-lg p-8 text-center"><h1 className="text-xl font-bold">Couldn't load this listing</h1><p className="mt-2 text-sm text-muted-foreground">{error.message}</p><Button className="mt-5" onClick={() => window.location.reload()}>Try again</Button></div>,
+  errorComponent: ({ error }) => <div role="alert" className="surface mx-auto max-w-lg p-8 text-center"><h1 className="text-xl font-bold">Couldn't load this listing</h1><p className="mt-2 text-sm text-muted-foreground">{error instanceof Error ? error.message : "Please try again."}</p><Button className="mt-5" onClick={() => window.location.reload()}>Try again</Button></div>,
 });
 
 function ListingDetail() {
@@ -55,6 +55,8 @@ function ListingDetail() {
   const [reportDetails, setReportDetails] = useState("");
   const [busy, setBusy] = useState(false);
   const paths = listing.image_paths ?? [];
+  const currentPhotoPath = paths[photoIndex];
+  const currentPhotoUrl = currentPhotoPath ? urls?.[currentPhotoPath] : undefined;
   const { data: urls } = useSignedUrls(paths);
   const isSeller = session?.user.id === listing.seller_id;
   const seller = listing.seller_directory as { full_name: string; branch: string | null; semester: number | null } | null;
@@ -70,14 +72,20 @@ function ListingDetail() {
   const discount = discountPercent(Number(listing.price), listing.original_price ? Number(listing.original_price) : null);
   const date = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date(listing.created_at));
 
-  const toggleSave = async () => {
+  const toggleSave = async (): Promise<void> => {
     if (saved) {
       const { error } = await supabase.from("wishlist").delete().eq("listing_id", id);
-      if (error) return toast.error(error.message);
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
       toast.success("Removed from wishlist");
     } else {
       const { error } = await supabase.from("wishlist").insert({ listing_id: id, user_id: session?.user.id ?? "" });
-      if (error) return toast.error(error.message);
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
       toast.success("Saved to your wishlist");
     }
     await queryClient.invalidateQueries({ queryKey: ["saved", id] });
@@ -85,42 +93,60 @@ function ListingDetail() {
     await queryClient.invalidateQueries({ queryKey: ["popular-listings"] });
   };
 
-  const sendInquiry = async (e: FormEvent) => {
+  const sendInquiry = async (e: FormEvent): Promise<void> => {
     e.preventDefault();
-    if (!session || message.trim().length < 5 || message.trim().length > 1000) return toast.error("Write a message between 5 and 1,000 characters.");
+    if (!session || message.trim().length < 5 || message.trim().length > 1000) {
+      toast.error("Write a message between 5 and 1,000 characters.");
+      return;
+    }
     setBusy(true);
     const { error } = await supabase.from("inquiries").insert({ listing_id: id, buyer_id: session.user.id, seller_id: listing.seller_id, message: message.trim() });
     setBusy(false);
-    if (error) return toast.error(error.code === "23505" ? "You already have an open inquiry for this listing." : error.message);
+    if (error) {
+      toast.error(error.code === "23505" ? "You already have an open inquiry for this listing." : error.message);
+      return;
+    }
     toast.success("Your inquiry was sent privately to the seller.");
     setContactOpen(false);
     setMessage("");
     await queryClient.invalidateQueries({ queryKey: ["inquiries"] });
   };
 
-  const sendReport = async (e: FormEvent) => {
+  const sendReport = async (e: FormEvent): Promise<void> => {
     e.preventDefault();
-    if (!reportReason || reportDetails.length > 1000) return toast.error("Choose a reason and keep details under 1,000 characters.");
+    if (!reportReason || reportDetails.length > 1000) {
+      toast.error("Choose a reason and keep details under 1,000 characters.");
+      return;
+    }
     setBusy(true);
     const { error } = await supabase.from("reports").insert({ reporter_id: session?.user.id ?? "", listing_id: id, reason: reportReason, details: reportDetails.trim() || null });
     setBusy(false);
-    if (error) return toast.error(error.code === "23505" ? "You've already reported this listing." : error.message);
+    if (error) {
+      toast.error(error.code === "23505" ? "You've already reported this listing." : error.message);
+      return;
+    }
     toast.success("Thanks. The CampusSwap team will review this listing.");
     setReportOpen(false);
     setReportDetails("");
   };
 
-  const markSold = async () => {
+  const markSold = async (): Promise<void> => {
     const { error } = await supabase.from("listings").update({ status: listing.status === "sold" ? "available" : "sold" }).eq("id", id);
-    if (error) return toast.error(error.message);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
     toast.success(listing.status === "sold" ? "Listing marked available" : "Marked as sold");
     await queryClient.invalidateQueries({ queryKey: ["listing", id] });
     await queryClient.invalidateQueries({ queryKey: ["my-listings"] });
   };
 
-  const deleteListing = async () => {
+  const deleteListing = async (): Promise<void> => {
     const { error } = await supabase.from("listings").delete().eq("id", id);
-    if (error) return toast.error(error.message);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
     if (paths.length) await supabase.storage.from("campus-marketplace-images").remove(paths);
     toast.success("Listing deleted");
     await queryClient.invalidateQueries();
@@ -133,7 +159,7 @@ function ListingDetail() {
       <div className="grid gap-7 lg:grid-cols-[1.1fr_0.9fr]">
         <div className="space-y-3">
           <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-muted">
-            {paths.length && urls?.[paths[photoIndex]] ? <img src={urls[paths[photoIndex]]} alt={listing.title} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-muted-foreground"><ImageOff className="h-10 w-10" /></div>}
+            {currentPhotoUrl ? <img src={currentPhotoUrl} alt={listing.title} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-muted-foreground"><ImageOff className="h-10 w-10" /></div>}
             {paths.length > 1 && <><Button variant="outline" size="icon" className="absolute left-3 top-1/2 -translate-y-1/2 bg-card/90" aria-label="Previous photo" onClick={() => setPhotoIndex((i) => (i + paths.length - 1) % paths.length)}><ChevronLeft /></Button><Button variant="outline" size="icon" className="absolute right-3 top-1/2 -translate-y-1/2 bg-card/90" aria-label="Next photo" onClick={() => setPhotoIndex((i) => (i + 1) % paths.length)}><ChevronRight /></Button></>}
           </div>
           {paths.length > 1 && <div className="grid grid-cols-5 gap-2">{paths.map((p, i) => <button key={p} type="button" onClick={() => setPhotoIndex(i)} className={`aspect-square overflow-hidden rounded-lg bg-muted ${i === photoIndex ? "ring-2 ring-brand" : "opacity-75"}`}><img src={urls?.[p]} alt={`${listing.title}, photo ${i + 1}`} className="h-full w-full object-cover" /></button>)}</div>}
