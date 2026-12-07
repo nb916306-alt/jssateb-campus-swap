@@ -55,9 +55,9 @@ function ListingDetail() {
   const [reportDetails, setReportDetails] = useState("");
   const [busy, setBusy] = useState(false);
   const paths = listing.image_paths ?? [];
+  const { data: urls } = useSignedUrls(paths);
   const currentPhotoPath = paths[photoIndex];
   const currentPhotoUrl = currentPhotoPath ? urls?.[currentPhotoPath] : undefined;
-  const { data: urls } = useSignedUrls(paths);
   const isSeller = session?.user.id === listing.seller_id;
   const seller = listing.seller_directory as { full_name: string; branch: string | null; semester: number | null } | null;
   const { data: saved = false } = useQuery({

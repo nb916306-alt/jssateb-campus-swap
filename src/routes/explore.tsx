@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useDeferredValue, useMemo, useState } from "react";
 import { Filter, Search, SlidersHorizontal, X } from "lucide-react";
@@ -44,7 +44,7 @@ export const Route = createFileRoute("/explore")({
 
 function ExplorePage() {
   const search = Route.useSearch();
-  const navigate = useNavigate();
+  const navigate = Route.useNavigate();
   const { data: categories = [] } = useRQ(categoriesQuery);
   const { data: colleges = [] } = useRQ(collegesQuery);
   const [qInput, setQInput] = useState(search.q ?? "");
@@ -82,8 +82,8 @@ function ExplorePage() {
   const paths = useMemo(() => items.flatMap((l) => l.image_paths.slice(0, 1)), [items]);
   const { data: urls } = useSignedUrls(paths);
   const activeCount = [filters.category, filters.college, filters.branch, filters.semester, filters.condition, filters.min, filters.max].filter((x) => x !== undefined).length;
-  const update = (patch: Partial<typeof search>) => void navigate({ to: "/explore", search: (prev) => ({ ...prev, ...patch, sort: patch.sort ?? prev.sort }), replace: true });
-  const clear = () => { setQInput(""); void navigate({ to: "/explore", search: { sort: "newest" }, replace: true }); };
+  const update = (patch: Partial<typeof search>) => void navigate({ to: ".", search: (prev) => ({ ...prev, ...patch, sort: patch.sort ?? prev.sort ?? "newest" }), replace: true });
+  const clear = () => { setQInput(""); void navigate({ to: ".", search: { sort: "newest" }, replace: true }); };
 
   return (
     <ApprovedOnly>
